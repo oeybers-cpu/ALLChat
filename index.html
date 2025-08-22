@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AL-Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --bg-color: #121212;
+            --text-color: #ffffff;
+            --primary-color: #1e88e5;
+            --secondary-color: #1e1e1e;
+            --accent-color: #64b5f6;
+            --input-bg: #2d2d2d;
+            --border-color: #333;
+            --user-msg-bg: #1e88e5;
+            --bot-msg-bg: #2d2d2d;
+            --light-bg: #f5f5f5;
+            --light-text: #333;
+            --light-secondary: #e0e0e0;
+            --light-input: #ffffff;
+            --light-border: #ccc;
+            --light-user-msg: #1976d2;
+            --light-bot-msg: #e8e8e8;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        body.light-theme {
+            --bg-color: var(--light-bg);
+            --text-color: var(--light-text);
+            --secondary-color: var(--light-secondary);
+            --input-bg: var(--light-input);
+            --border-color: var(--light-border);
+            --user-msg-bg: var(--light-user-msg);
+            --bot-msg-bg: var(--light-bot-msg);
+        }
+        
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background-color: var(--secondary-color);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo i {
+            font-size: 24px;
+            margin-right: 10px;
+            color: var(--accent-color);
+        }
+        
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .chat-history {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        
+        .history-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .history-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .light-theme .history-item:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .history-item.active {
+            background-color: rgba(30, 136, 229, 0.2);
+        }
+        
+        .light-theme .history-item.active {
+            background-color: rgba(25, 118, 210, 0.15);
+        }
+        
+        .new-chat-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        
+        .new-chat-btn i {
+            margin-right: 8px;
+        }
+        
+        .new-chat-btn:hover {
+            background-color: #1976d2;
+        }
+        
+        .chat-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 20px;
+        }
+        
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--user-msg-bg);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background-color: var(--bot-msg-bg);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .chat-input-container {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input {
+            flex-grow: 1;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            font-size: 16px;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+        }
+        
+        .send-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 50px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .send-btn:hover {
+            background-color: #1976d2;
+        }
+        
+        .send-btn:disabled {
+            background-color: #64b5f6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-color);
+            margin-top: 10px;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent-color);
+            animation: spin 1s linear infinite;
+        }
+        
+        .light-theme .spinner {
+            border: 2px solid rgba(0, 0, 0, 0.3);
+            border-top-color: var(--primary-color);
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .error-message {
+            color: #f44336;
+            padding: 10px;
+            background-color: rgba(244, 67, 54, 0.1);
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .timestamp {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+                padding: 15px 10px;
+            }
+            
+            .logo h1, .history-item span {
+                display: none;
+            }
+            
+            .logo {
+                justify-content: center;
+            }
+            
+            .new-chat-btn span {
+                display: none;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left sidebar with chat history -->
+        <div class="sidebar">
+            <div class="logo">
+                <i class="fas fa-robot"></i>
+                <h1>AL-Chat</h1>
+            </div>
+            
+            <div class="chat-history">
+                <div class="history-item active">
+                    <i class="fas fa-comment"></i>
+                    <span>Today's Chat</span>
+                </div>
+                <div class="history-item">
+                    <i class="fas fa-comment"></i>
+                    <span>Study Session - Math</span>
+                </div>
+                <div class="history-item">
+                    <i class="fas fa-comment"></i>
+                    <span>History Questions</span>
+                </div>
+                <div class="history-item">
+                    <i class="fas fa-comment"></i>
+                    <span>Science Revision</span>
+                </div>
+                <div class="history-item">
+                    <i class="fas fa-comment"></i>
+                    <span>Literature Discussion</span>
+                </div>
+            </div>
+            
+            <button class="new-chat-btn">
+                <i class="fas fa-plus"></i>
+                <span>New Chat</span>
+            </button>
+        </div>
+        
+        <!-- Main chat container -->
+        <div class="chat-container">
+            <div class="chat-header">
+                <h2>AL-Chat Assistant</h2>
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot-message">
+                    <p>Hello! I'm your AL-Chat assistant. How can I help you with your studies today?</p>
+                    <div class="timestamp">Just now</div>
+                </div>
+            </div>
+            
+            <div class="chat-input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        class="chat-input" 
+                        id="userInput" 
+                        placeholder="Type your message here..." 
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <div class="loading" id="loadingIndicator">
+                    <div class="spinner"></div>
+                    <span>AL-Chat is thinking...</span>
+                </div>
+                
+                <div class="error-message" id="errorMessage">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>Sorry, there was an error sending your message. Please try again.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const chatMessages = document.getElementById('chatMessages');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const errorMessage = document.getElementById('errorMessage');
+            const themeToggle = document.getElementById('themeToggle');
+            
+            let isLightTheme = false;
+            
+            // Theme toggle functionality
+            themeToggle.addEventListener('click', function() {
+                isLightTheme = !isLightTheme;
+                document.body.classList.toggle('light-theme', isLightTheme);
+                
+                themeToggle.innerHTML = isLightTheme ? 
+                    '<i class="fas fa-sun"></i>' : 
+                    '<i class="fas fa-moon"></i>';
+            });
+            
+            // Auto-resize textarea
+            userInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+            
+            // Send message function
+            function sendMessage() {
+                const message = userInput.value.trim();
+                if (!message) return;
+                
+                // Add user message to chat
+                addMessageToChat(message, 'user');
+                userInput.value = '';
+                userInput.style.height = 'auto';
+                
+                // Show loading indicator
+                loadingIndicator.style.display = 'flex';
+                errorMessage.style.display = 'none';
+                
+                // Disable send button while processing
+                sendBtn.disabled = true;
+                
+                // Simulate API call to backend
+                simulateBotResponse(message);
+            }
+            
+            // Send message on button click
+            sendBtn.addEventListener('click', sendMessage);
+            
+            // Send message on Enter key (but allow Shift+Enter for new line)
+            userInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Simulate bot response (in a real app, this would be an API call)
+            function simulateBotResponse(userMessage) {
+                // Simulate network delay
+                setTimeout(() => {
+                    // Hide loading indicator
+                    loadingIndicator.style.display = 'none';
+                    sendBtn.disabled = false;
+                    
+                    // Check for simulated error
+                    if (Math.random() < 0.1) { // 10% chance of error for demonstration
+                        errorMessage.style.display = 'flex';
+                        return;
+                    }
+                    
+                    // Generate bot response based on user input
+                    let botResponse = '';
+                    
+                    if (userMessage.toLowerCase().includes('hello') || userMessage.toLowerCase().includes('hi')) {
+                        botResponse = 'Hello there! How can I assist with your studies today?';
+                    } else if (userMessage.toLowerCase().includes('math')) {
+                        botResponse = 'Math is a great subject! Are you working on algebra, calculus, or geometry?';
+                    } else if (userMessage.toLowerCase().includes('science')) {
+                        botResponse = 'Science is fascinating! Are you studying biology, chemistry, or physics?';
+                    } else if (userMessage.toLowerCase().includes('history')) {
+                        botResponse = 'History helps us understand our past. What time period are you studying?';
+                    } else if (userMessage.toLowerCase().includes('literature')) {
+                        botResponse = 'Literature exposes us to great ideas. Are you analyzing a specific book or author?';
+                    } else {
+                        botResponse = 'Thanks for your message. I\'m here to help with your studies. Could you tell me which subject you\'re working on?';
+                    }
+                    
+                    // Add bot response to chat
+                    addMessageToChat(botResponse, 'bot');
+                }, 1500); // Simulate 1.5 second response time
+            }
+            
+            // Add message to chat
+            function addMessageToChat(message, sender) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add('message');
+                messageElement.classList.add(sender === 'user' ? 'user-message' : 'bot-message');
+                
+                const messageText = document.createElement('p');
+                messageText.textContent = message;
+                
+                const timestamp = document.createElement('div');
+                timestamp.classList.add('timestamp');
+                timestamp.textContent = getCurrentTime();
+                
+                messageElement.appendChild(messageText);
+                messageElement.appendChild(timestamp);
+                
+                chatMessages.appendChild(messageElement);
+                
+                // Scroll to bottom
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // Get current time for timestamp
+            function getCurrentTime() {
+                const now = new Date();
+                return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+            
+            // Add example messages for demo
+            setTimeout(() => {
+                addMessageToChat('Can you help me with my math homework?', 'user');
+                
+                setTimeout(() => {
+                    addMessageToChat('Absolutely! I\'d be happy to help with your math homework. What specific topic are you working on?', 'bot');
+                }, 1500);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
